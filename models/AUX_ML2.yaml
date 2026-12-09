@@ -1,0 +1,37 @@
+# AUX_ML2: WV total Hs neural network model to use for each Sentinel-1 unit.
+#
+# Read by s1tools.sarhspredictor.aux_ml2.load_aux_ml2(). Each key is a Sentinel-1 unit, each
+# value is a Keras HDF5 model file. Relative paths are relative to the directory of this file.
+#
+# Models of December 2026 (MPCS-4387: Hs bias of about +8 cm on S1C WV2 and +6 cm on S1D with
+# the 2024 model 05AfterEAP.36, trained on S1A/S1B only). Training by Ifremer LOPS (T. Foulquier),
+# 2026-11-30, reference Hs = CMEMS L3 altimeter Hs colocated in SOBA.
+#
+# * The inputs are 6 OCN scalars + 20 *new* CWAVE parameters computed with s1tools/CWAVES
+#   release 2026.12.4 (pip install cwaves==2026.12.4), wavelengths 25-600 m, Nk=4, Nphi=5,
+#   modulus of oswCartSpecRe + 1j*oswCartSpecIm at oswLag=2. They are NOT interchangeable with
+#   the 2024 models (old CWAVE, 60-625 m). The order and the normalisation of the inputs are given
+#   by ../sar_features_normalisation_factors/input_normalisation.yaml.
+# * S1A and S1B share the model trained from scratch on S1A+S1B (their signal-to-noise ratio is
+#   close). S1C and S1D share the S1A+S1B model fine-tuned on S1C (no S1D data was available
+#   for the training; S1C and S1D may get distinct models when more S1D data is available).
+# * The files are saved without optimizer state (inference only), Keras 2.15.
+#
+# Test statistics vs altimeter Hs (see validation/README.md):
+#   S1A/S1B model on S1C test (8604 imagettes): bias +4.59 cm, RMSE 0.288 m
+#   S1C/S1D model on S1C test (8604 imagettes): bias -0.18 cm, RMSE 0.272 m
+#   S1C/S1D model on S1D      (3107 imagettes): bias -2.55 cm, RMSE 0.265 m
+#
+# Provenance (Ifremer, /scale/project/lops-siam-sentinel1-workbench/data/ifremer/
+# wv_retrain_ipf_model_s1c_dec2026/new_cwaves/models):
+#   S1A, S1B: 2_scratch_S1A_S1B/all_seeds/seed0/best_model.h5 (best epoch 28, val_loss 0.148)
+#   S1C, S1D: 3_S1A_S1B_finetune_S1C/all_seeds/seed3/best_model.h5 (best epoch 16, val_loss 0.039)
+#
+# sha256:
+#   293447a7930c46140775e21d4f8a3625b9e638c0ad77787453dfc57f2c2322de  S1_WV_oswCartSpec_hs_NN_model_S1A_S1B_scratch_newCWAVE_20261130_seed0_val_loss_0.148.h5
+#   8615a865a5173cf1fc2918b97858682630b898a7398882be068bff96af7f931b  S1_WV_oswCartSpec_hs_NN_model_S1C_finetune_newCWAVE_20261130_val_loss_0.039.h5
+
+S1A: S1_WV_oswCartSpec_hs_NN_model_S1A_S1B_scratch_newCWAVE_20261130_seed0_val_loss_0.148.h5
+S1B: S1_WV_oswCartSpec_hs_NN_model_S1A_S1B_scratch_newCWAVE_20261130_seed0_val_loss_0.148.h5
+S1C: S1_WV_oswCartSpec_hs_NN_model_S1C_finetune_newCWAVE_20261130_val_loss_0.039.h5
+S1D: S1_WV_oswCartSpec_hs_NN_model_S1C_finetune_newCWAVE_20261130_val_loss_0.039.h5
