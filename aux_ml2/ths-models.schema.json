@@ -1,0 +1,151 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Input normalization of the WV total Hs (TotalHS) heteroskedastic network",
+  "type": "object",
+  "properties": {
+    "scaler_name": {
+      "type": "string",
+      "enum": [
+        "divisor"
+      ]
+    },
+    "description": {
+      "type": "string"
+    },
+    "nr_features": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "features_names_order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "features_source": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "ocn",
+          "cwave"
+        ]
+      }
+    },
+    "divisor": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "spectrum_input": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "divisor": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "connected_to_output": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "shape",
+        "divisor"
+      ]
+    },
+    "ocn_selection": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "required": [
+        "oswLag"
+      ]
+    },
+    "cwave": {
+      "type": "object",
+      "properties": {
+        "flavour": {
+          "type": "string"
+        },
+        "library": {
+          "type": "string"
+        },
+        "library_version": {
+          "type": "string"
+        },
+        "spectrum": {
+          "type": "string"
+        },
+        "part": {
+          "type": "string",
+          "enum": [
+            "modulus",
+            "real",
+            "imag"
+          ]
+        },
+        "wavelength_min_m": {
+          "type": "number"
+        },
+        "wavelength_max_m": {
+          "type": "number"
+        },
+        "Nk": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "Nphi": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "library",
+        "library_version",
+        "part",
+        "wavelength_min_m",
+        "wavelength_max_m",
+        "Nk",
+        "Nphi"
+      ]
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "scaler_name",
+    "nr_features",
+    "features_names_order",
+    "features_source",
+    "divisor",
+    "spectrum_input",
+    "ocn_selection",
+    "cwave"
+  ]
+}

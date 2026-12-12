@@ -1,7 +1,7 @@
 # Validation of the AUX_ML2 models (December 2026)
 
-`validate_aux_ml2_models.py` checks that the files of this repository (`models/AUX_ML2.yaml`,
-the `.h5` models, `sar_features_normalisation_factors/input_normalisation.yaml` and the wrapper
+`validate_aux_ml2_models.py` checks that the files of this repository (`models/models_per_unit.yaml`,
+the `.h5` models, the normalization file of each unit and the wrapper
 `s1tools.sarhspredictor.aux_ml2`) reproduce the results of the training done at Ifremer LOPS.
 It needs the training datasets, stored at Ifremer in
 `/scale/project/lops-siam-sentinel1-workbench/data/ifremer/wv_retrain_ipf_model_s1c_dec2026`.
@@ -13,7 +13,7 @@ python validation/validate_aux_ml2_models.py --training-dir TRAINING_DIR --outdi
 
 What is checked:
 
-1. **Statistics**: the models of `AUX_ML2.yaml` are run on the test features of the training
+1. **Statistics**: the models of `models_per_unit.yaml` are run on the test features of the training
    (`x.npy`, already normalised, spectrum input set to zeros). Bias, RMSE and correlation against
    the altimeter Hs are compared with `stats_per_seed_all_cases.csv` written at training time
    (rows `new_cwave`, selected seeds), for all imagettes, WV1 and WV2:
@@ -22,7 +22,7 @@ What is checked:
    - `4_inference_S1D` seed3 (model of S1C/S1D) on the whole SOBA S1D.
 2. **End-to-end** (`--ocn-check N`): for N imagettes of each test set, the 26 inputs are rebuilt
    from the OCN file (normalisation file + `cwaves` 2026.12.4) and compared with the training
-   features; the Hs of `get_hs_inference_from_aux_ml2` is compared with the Hs predicted from the
+   features; the Hs of `get_hs_inference_per_unit` is compared with the Hs predicted from the
    training features.
 
 ## Results (2026-12-09, tensorflow 2.15, python 3.11, cwaves 2026.12.4)
@@ -32,6 +32,10 @@ What is checked:
 - Statistics: identical to the training table (largest differences: 2.5e-7 cm on the bias,
   1.4e-8 m on the RMSE, 2e-11 on the correlation; same numbers of imagettes). Full table:
   [results_20261209.csv](results_20261209.csv) / [results_20261209.rst](results_20261209.rst).
+
+Rerun on 2026-12-12 with the JSON normalization file and `models/models_per_unit.yaml`
+(`--ocn-check 30`): same statistics, Hs from the OCN files identical to the Hs from the training
+features.
 - End-to-end, 50 S1C test + 50 S1D imagettes: OCN scalars within 3e-8, new CWAVE within 4.4e-7 of
   the training features (stored in float32), Hs and Hs standard deviation identical (difference 0).
 

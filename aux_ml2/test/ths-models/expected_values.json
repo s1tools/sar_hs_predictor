@@ -1,0 +1,63 @@
+{
+  "description": "Expected oswTotalHs / oswTotalHsStdev (m) of the test OCN files, by sha256 of the model. Computed with s1tools.sarhspredictor.aux_ml2.ipf_get_hs_inference_from_aux_ml2, tensorflow 2.15, cwaves 2026.12.4, python 3.11.",
+  "models": {
+    "293447a7930c46140775e21d4f8a3625b9e638c0ad77787453dfc57f2c2322de": {
+      "model": "S1_WV_oswCartSpec_hs_NN_model_S1A_S1B_scratch_newCWAVE_20261130_seed0_val_loss_0.148.h5",
+      "expected_value": {
+        "s1a-wv1-ocn-vv-20250801t012331-20250801t012334-060335-077fb5-001.nc": {
+          "hs": 3.825602,
+          "hs_std": 0.313811
+        },
+        "s1a-wv2-ocn-vv-20250801t012839-20250801t012842-060335-077fb5-022.nc": {
+          "hs": 2.185414,
+          "hs_std": 0.238381
+        },
+        "s1c-wv1-ocn-vv-20250801t135932-20250801t135934-003479-006fc5-063.nc": {
+          "hs": 2.976646,
+          "hs_std": 0.378996
+        },
+        "s1c-wv2-ocn-vv-20250801t013906-20250801t013909-003472-006f8c-018.nc": {
+          "hs": 2.793966,
+          "hs_std": 0.249765
+        },
+        "s1d-wv1-ocn-vv-20260609t235750-20260609t235753-003166-005821-003.nc": {
+          "hs": 2.26207,
+          "hs_std": 0.199159
+        },
+        "s1d-wv2-ocn-vv-20260607t142638-20260607t142641-003131-0056f7-038.nc": {
+          "hs": 2.693708,
+          "hs_std": 0.305424
+        }
+      }
+    },
+    "8615a865a5173cf1fc2918b97858682630b898a7398882be068bff96af7f931b": {
+      "model": "S1_WV_oswCartSpec_hs_NN_model_S1C_finetune_newCWAVE_20261130_val_loss_0.039.h5",
+      "expected_value": {
+        "s1a-wv1-ocn-vv-20250801t012331-20250801t012334-060335-077fb5-001.nc": {
+          "hs": 3.808237,
+          "hs_std": 0.308426
+        },
+        "s1a-wv2-ocn-vv-20250801t012839-20250801t012842-060335-077fb5-022.nc": {
+          "hs": 2.164501,
+          "hs_std": 0.245928
+        },
+        "s1c-wv1-ocn-vv-20250801t135932-20250801t135934-003479-006fc5-063.nc": {
+          "hs": 2.918561,
+          "hs_std": 0.396527
+        },
+        "s1c-wv2-ocn-vv-20250801t013906-20250801t013909-003472-006f8c-018.nc": {
+          "hs": 2.800059,
+          "hs_std": 0.225219
+        },
+        "s1d-wv1-ocn-vv-20260609t235750-20260609t235753-003166-005821-003.nc": {
+          "hs": 2.326293,
+          "hs_std": 0.192772
+        },
+        "s1d-wv2-ocn-vv-20260607t142638-20260607t142641-003131-0056f7-038.nc": {
+          "hs": 2.849821,
+          "hs_std": 0.297237
+        }
+      }
+    }
+  }
+}

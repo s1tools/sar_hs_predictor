@@ -1,0 +1,107 @@
+{
+  "type": "object",
+  "properties": {
+    "Dir": {
+      "type": "string"
+    },
+    "wv1": {
+      "type": "object",
+      "properties": {
+        "h5": {
+          "type": "string"
+        },
+        "normalization": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "h5",
+        "normalization"
+      ]
+    },
+    "wv2": {
+      "type": "object",
+      "properties": {
+        "h5": {
+          "type": "string"
+        },
+        "normalization": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "h5",
+        "normalization"
+      ]
+    },
+    "test": {
+      "type": "object",
+      "properties": {
+        "wv1": {
+          "type": "object",
+          "properties": {
+            "reference": {
+              "type": "string"
+            },
+            "expected_value": {
+              "type": "object",
+              "properties": {
+                "hs": {
+                  "type": "number"
+                },
+                "hs_std": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "hs",
+                "hs_std"
+              ]
+            }
+          },
+          "required": [
+            "reference",
+            "expected_value"
+          ]
+        },
+        "wv2": {
+          "type": "object",
+          "properties": {
+            "reference": {
+              "type": "string"
+            },
+            "expected_value": {
+              "type": "object",
+              "properties": {
+                "hs": {
+                  "type": "number"
+                },
+                "hs_std": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "hs",
+                "hs_std"
+              ]
+            }
+          },
+          "required": [
+            "reference",
+            "expected_value"
+          ]
+        }
+      },
+      "required": [
+        "wv1",
+        "wv2"
+      ]
+    }
+  },
+  "required": [
+    "Dir",
+    "wv1",
+    "wv2",
+    "test"
+  ]
+}

@@ -2,7 +2,7 @@ r"""Check the AUX_ML2 models against the test results of the training team (Dece
 
 This script is meant to be run at Ifremer, where the training datasets are stored. It:
 
-1. runs the models of ``models/AUX_ML2.yaml`` on the test datasets of the
+1. runs the models of ``models/models_per_unit.yaml`` on the test datasets of the
    training (features already normalised, ``x.npy``) and computes the bias,
    RMSE and correlation against the altimeter Hs, for all the imagettes, WV1
    and WV2;
@@ -12,7 +12,7 @@ This script is meant to be run at Ifremer, where the training datasets are store
    their OCN files with :func:`s1tools.sarhspredictor.aux_ml2.build_model_inputs`
    (normalisation file + new CWAVE) and compares them with the features of the
    training dataset, and the predicted Hs with the end-to-end wrapper
-   :func:`s1tools.sarhspredictor.aux_ml2.get_hs_inference_from_aux_ml2`;
+   :func:`s1tools.sarhspredictor.aux_ml2.get_hs_inference_per_unit`;
 4. writes a CSV table and density scatter plots in ``--outdir``.
 
 Usage::
@@ -154,7 +154,7 @@ def scatter_plot(hs_alti: np.ndarray, hs_pred: np.ndarray, title: str, path: Pat
 
 
 def ocn_check(
-    meta: pd.DataFrame, x: np.ndarray, n_files: int, aux_ml2_path, normalisation_path
+    meta: pd.DataFrame, x: np.ndarray, n_files: int, models_per_unit_path, normalisation_path
 ) -> pd.DataFrame:
     """Rebuild the inputs of ``n_files`` imagettes from their OCN files and compare.
 
@@ -162,8 +162,9 @@ def ocn_check(
         meta: metadata of the case (needs the column ``path`` of the OCN file).
         x: features of the training dataset (same rows as ``meta``).
         n_files: number of imagettes to check (evenly spread over the dataset).
-        aux_ml2_path: path of ``AUX_ML2.yaml``.
-        normalisation_path: path of the normalisation file.
+        models_per_unit_path: path of ``models_per_unit.yaml``.
+        normalisation_path: path of the normalisation file (default: the one of
+            the table for each unit).
 
     Returns:
         One row per imagette: maximum absolute difference of the 6 OCN scalars,
@@ -171,18 +172,20 @@ def ocn_check(
     """
     import xarray as xr
 
-    normalisation = aux_ml2.load_normalisation_factors(normalisation_path)
     rows = []
     for idx in np.linspace(0, len(meta) - 1, n_files).astype(int):
         path = meta.loc[idx, "path"]
         unit = aux_ml2.unit_from_measurement_path(path)
+        unit_model = aux_ml2.select_unit_model(unit, models_per_unit_path)
+        normalisation = aux_ml2.load_normalisation_factors(
+            normalisation_path or unit_model.normalization
+        )
         with xr.open_dataset(path) as ds_ocn:
             cwave = aux_ml2.compute_new_cwaves(ds_ocn, normalisation)
             x_hlf, _ = aux_ml2.build_model_inputs(ds_ocn, cwave, normalisation)
-        model = aux_ml2.select_model_path(unit, aux_ml2_path)
         x_ref = x[idx : idx + 1].astype(np.float64)
-        hs_ref = aux_ml2.predict_hs(model, x_ref, np.zeros((1,) + SPECTRUM_SHAPE))[0]
-        ds_hs = aux_ml2.get_hs_inference_from_aux_ml2(path, aux_ml2_path, normalisation_path)
+        hs_ref = aux_ml2.predict_hs(unit_model.h5, x_ref, np.zeros((1,) + SPECTRUM_SHAPE))[0]
+        ds_hs = aux_ml2.get_hs_inference_per_unit(path, models_per_unit_path, normalisation_path)
         first = normalisation.cwave_first_index
         rows.append(
             {
@@ -219,7 +222,9 @@ def main(argv=None) -> int:
     )
     parser.add_argument("--outdir", type=Path, required=True, help="output folder (CSV, PNG)")
     parser.add_argument(
-        "--aux-ml2", default=None, help="AUX_ML2.yaml (default: the repository file)"
+        "--models-per-unit",
+        default=None,
+        help="models_per_unit.yaml (default: the repository file)",
     )
     parser.add_argument(
         "--normalisation", default=None, help="normalisation file (default: the repository file)"
@@ -239,7 +244,9 @@ def main(argv=None) -> int:
 
     reference = pd.read_csv(args.training_dir / "stats_per_seed_all_cases.csv")
     reference = reference[reference["cwave"] == "new_cwave"]
-    models = aux_ml2.load_aux_ml2(args.aux_ml2)
+    models = {
+        unit: entry.h5 for unit, entry in aux_ml2.load_models_per_unit(args.models_per_unit).items()
+    }
 
     rows = []
     checked_datasets = set()
@@ -281,7 +288,7 @@ def main(argv=None) -> int:
             )
         if args.ocn_check > 0 and "path" in meta and case["x_file"] not in checked_datasets:
             checked_datasets.add(case["x_file"])
-            check = ocn_check(meta, x, args.ocn_check, args.aux_ml2, args.normalisation)
+            check = ocn_check(meta, x, args.ocn_check, args.models_per_unit, args.normalisation)
             check.to_csv(args.outdir / f"ocn_check_{case['case']}.csv", index=False)
             logging.info("OCN check %s:\n%s", case["case"], check.describe().T.to_string())
 
