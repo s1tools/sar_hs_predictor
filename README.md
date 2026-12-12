@@ -27,12 +27,18 @@ pip install ".[cwaves]"      # or: pip install cwaves==2026.12.4
 
 ```
 models/                                   Keras HDF5 models (.h5)
-models/AUX_ML2.yaml                       model to use for each Sentinel-1 unit (Dec. 2026)
+models/models_per_unit.yaml               model + normalization of each Sentinel-1 unit (Dec. 2026)
 sar_features_normalisation_factors/
-    input_normalisation.yaml              order + normalisation factors of the network inputs
+    s1-wv-heteroskedastic-normalization-g20261130.json   input normalization (AUX_ML2 format)
+    input_normalisation.yaml              same content, file of the training team
+aux_ml2/                                  TotalHS part of the AUX_ML2 product (IPF >= 4.20 proposal):
+    ths-models.schema.json                schema of the normalization file
+    s1-aux-ml2.TotalHS.schema.json        schema of the TotalHS block of mmm-aux-ml2.json
+    test/ths-models/                      support test program, WV1/WV2 test files, expected values
 config.yaml                               2024 models (before / after WV2 EAP update)
 src/s1tools/sarhspredictor/
-    aux_ml2.py                            inference driven by AUX_ML2.yaml + input_normalisation.yaml
+    aux_ml2.py                            inference from a model + a normalization file
+    aux_ml2_product.py                    builds the TotalHS part of an AUX_ML2 product
     predict_hs_from_wv_ocn_cartesian_xspec.py   2024 inference (old CWAVE)
     load_hs_wv_keras_model.py, generator.py, heteroskedastic.py, preprocess.py, constant.py
 test/                                     unit tests and reference data
@@ -52,40 +58,32 @@ against the CMEMS L3 altimeter Hs colocated in SOBA:
 | S1A, S1B | `S1_WV_oswCartSpec_hs_NN_model_S1A_S1B_scratch_newCWAVE_20261130_seed0_val_loss_0.148.h5` | from scratch on 53 883 S1A+S1B imagettes |
 | S1C, S1D | `S1_WV_oswCartSpec_hs_NN_model_S1C_finetune_newCWAVE_20261130_val_loss_0.039.h5` | S1A+S1B model fine-tuned on 26 686 S1C imagettes |
 
-`models/AUX_ML2.yaml` gives the model of each unit (paths relative to the YAML file):
+`models/models_per_unit.yaml` gives the model and the normalization file of each unit (paths
+relative to the YAML file):
 
 ```yaml
-S1A: S1_WV_oswCartSpec_hs_NN_model_S1A_S1B_scratch_newCWAVE_20261130_seed0_val_loss_0.148.h5
-S1B: S1_WV_oswCartSpec_hs_NN_model_S1A_S1B_scratch_newCWAVE_20261130_seed0_val_loss_0.148.h5
-S1C: S1_WV_oswCartSpec_hs_NN_model_S1C_finetune_newCWAVE_20261130_val_loss_0.039.h5
-S1D: S1_WV_oswCartSpec_hs_NN_model_S1C_finetune_newCWAVE_20261130_val_loss_0.039.h5
+S1C:
+  h5: S1_WV_oswCartSpec_hs_NN_model_S1C_finetune_newCWAVE_20261130_val_loss_0.039.h5
+  normalization: ../sar_features_normalisation_factors/s1-wv-heteroskedastic-normalization-g20261130.json
 ```
 
-S1A and S1B have a close enough signal to share one model, as do S1C and S1D. No S1D data was
-used for the training; S1C and S1D may get distinct models when more S1D data is available.
+This table is a helper of the repository. **It is not the IPF `AUX_ML2` product**: the IPF gets
+one `AUX_ML2` product per mission (`S1C_AUX_ML2_V..._G....SAFE`), which selects the unit by
+itself. The `TotalHS` part of these products (model, normalization file, `TotalHS` block of
+`mmm-aux-ml2.json`, support test) is built from this table, see
+[AUX_ML2 product](#aux_ml2-product-totalhs-part-ipf--420-proposal).
 
-Test statistics against the altimeter Hs (test months 2025-08, 2025-12, 2026-04, 2026-09, never
-used for training; S1D: whole SOBA S1D 2026-06 to 2026-11):
-
-| model | test set | n | bias (cm) | RMSE (m) | corr |
-|---|---|---|---|---|---|
-| ESA L2 OCN `oswTotalHs` (2024 model) | S1C test | 8 604 | +4.7 | 0.255 | |
-| S1A/S1B model | S1C test | 8 604 | +4.59 | 0.288 | 0.971 |
-| S1C/S1D model | S1C test, all / WV1 / WV2 | 8 604 | −0.18 / −0.57 / +0.36 | 0.272 / 0.255 / 0.293 | 0.974 |
-| ESA L2 OCN `oswTotalHs` (2024 model) | S1D | 3 107 | +2.8 | 0.252 | |
-| S1C/S1D model | S1D, all / WV1 / WV2 | 3 107 | −2.55 / −2.02 / −3.17 | 0.265 / 0.241 / 0.290 | 0.956 |
-
-These numbers are reproduced exactly by `validation/validate_aux_ml2_models.py` with the files of
-this repository (see [validation/README.md](validation/README.md)).
-
-**The AUX_ML2 models are not interchangeable with the 2024 models**: they take the *new* CWAVE
+**The December 2026 models are not interchangeable with the 2024 models**: they take the *new* CWAVE
 parameters as input (`cwaves` 2026.12.4, wavelengths 25–600 m), while the 2024 models take the
 old CWAVE of `predict_hs_from_wv_ocn_cartesian_xspec.get_cwaves` (60–625 m).
 
 ## Input normalisation
 
-`sar_features_normalisation_factors/input_normalisation.yaml` describes the inputs of the
-network, in this order:
+`sar_features_normalisation_factors/s1-wv-heteroskedastic-normalization-g20261130.json` (format
+proposed for `AUX_ML2`, schema `aux_ml2/ths-models.schema.json`) and
+`sar_features_normalisation_factors/input_normalisation.yaml` (file of the training team) have
+the same content and give the same predictions. They describe the inputs of the network, in
+this order (`x_model = x / divisor`):
 
 | index | input | normalisation |
 |---|---|---|
@@ -105,31 +103,40 @@ since 2024.
 
 ## Usage
 
-### AUX_ML2 models (from an OCN WV measurement file)
+### December 2026 models, in the IPF (files of the AUX_ML2 product)
 
 ```python
-from s1tools.sarhspredictor.aux_ml2 import get_hs_inference_from_aux_ml2
+from s1tools.sarhspredictor.aux_ml2 import ipf_get_hs_inference_from_aux_ml2
 
-ds_hs = get_hs_inference_from_aux_ml2(
-    "s1c-wv2-ocn-vv-20250801t005044-20250801t005047-003456-006e8f-002.nc",
-    aux_ml2_path="models/AUX_ML2.yaml",                     # optional
-    normalisation_path="sar_features_normalisation_factors/input_normalisation.yaml",  # optional
+ds_hs = ipf_get_hs_inference_from_aux_ml2(
+    "s1c-wv2-ocn-vv-20250801t013906-20250801t013909-003472-006f8c-018.nc",
+    path_model="data/ths-models/s1c-wv-heteroskedastic-g20261130.h5",
+    path_normalization="data/ths-models/s1c-wv-heteroskedastic-normalization-g20261130.json",
 )
 print(ds_hs["oswTotalHs"].item(), ds_hs["oswTotalHsStdev"].item())
 ```
 
-The Sentinel-1 unit is read from the file name and selects the model in `AUX_ML2.yaml`.
-When the paths are not given, the environment variables `SAR_HS_PREDICTOR_AUX_ML2_PATH` and
-`SAR_HS_PREDICTOR_NORMALISATION_PATH` are used, else the files of the repository.
+It replaces `ipf_get_hs_inference_from_cartesian_xspectra(measurement_file_path, path_model)`
+of the 2024 model: same output, plus the normalization file.
 
-The building blocks can be used separately, for instance in the IPF:
+### December 2026 models, with the files of the repository
+
+```python
+from s1tools.sarhspredictor.aux_ml2 import get_hs_inference_per_unit
+
+ds_hs = get_hs_inference_per_unit("s1c-wv2-ocn-vv-...nc")   # model of S1C in models_per_unit.yaml
+```
+
+When the paths are not given, the environment variables `SAR_HS_PREDICTOR_MODELS_PER_UNIT_PATH`
+and `SAR_HS_PREDICTOR_NORMALISATION_PATH` are used, else the files of the repository.
+
+The building blocks can be used separately:
 
 ```python
 import xarray as xr
 from s1tools.sarhspredictor import aux_ml2
 
-norm = aux_ml2.load_normalisation_factors(normalisation_path)    # input_normalisation.yaml
-path_model = aux_ml2.select_model_path("S1C", aux_ml2_path)      # AUX_ML2.yaml
+norm = aux_ml2.load_normalisation_factors(path_normalization)   # .json or .yaml
 with xr.open_dataset(measurement_file_path) as ds_ocn:
     cwave = aux_ml2.compute_new_cwaves(ds_ocn, norm)              # 20 new CWAVE
     x_hlf, x_spec = aux_ml2.build_model_inputs(ds_ocn, cwave, norm)
@@ -153,15 +160,51 @@ ds_hs = get_hs_inference_from_cartesian_xspectra(measurement_file_path, config_p
 
 if one want to test other keras models, a `localconfig.yaml` can be created to superseed the default `config.yaml` file.
 
-For the AUX_ML2 models, give another `AUX_ML2.yaml` (or set `SAR_HS_PREDICTOR_AUX_ML2_PATH`).
+For the December 2026 models, give another `models_per_unit.yaml` (or set
+`SAR_HS_PREDICTOR_MODELS_PER_UNIT_PATH`).
+
+## AUX_ML2 product (TotalHS part, IPF >= 4.20 proposal)
+
+The IPF reads the total Hs model in the `AUX_ML2` product of the mission (Sentinel-1 IPF
+Auxiliary Product Specification DI-MPC-PB-0241 3/17/1, section 9). Today the `TotalHS` block of
+`data/mmm-aux-ml2.json` gives only the `.h5` model; the normalization is hard-coded. The
+proposal adds the normalization file next to the model, with the keys of the
+`OceanPrecipitationRate` models:
+
+```json
+"TotalHS": {
+    "Dir": "ths-models",
+    "wv1": {"h5": "s1c-wv-heteroskedastic-g20261130.h5",
+            "normalization": "s1c-wv-heteroskedastic-normalization-g20261130.json"},
+    "wv2": {"h5": "...", "normalization": "..."},
+    "test": {"wv1": {"reference": "s1c-wv1-ocn-vv-...-063.nc",
+                     "expected_value": {"hs": 2.918561, "hs_std": 0.396527}},
+             "wv2": {"reference": "s1c-wv2-ocn-vv-...-018.nc",
+                     "expected_value": {"hs": 2.800059, "hs_std": 0.225219}}}
+}
+```
+
+Build the `TotalHS` part of a mission, from scratch or on top of an existing product (only the
+`TotalHS` files, block and schema are replaced), then run its support test:
+
+```
+python -m s1tools.sarhspredictor.aux_ml2_product --mission S1C \
+    --base-safe S1C_AUX_ML2_V20250224T000000_G20261021T093108.SAFE --outdir /tmp/S1C_new.SAFE
+pytest /tmp/S1C_new.SAFE/support/test/ths-models/test_ipf_ths_models.py
+```
+
+The full proposal, with a draft of the specification change, is in the Sphinx page
+`docs/aux_ml2_product.rst`.
 
 ## Tests, linters and documentation
 
 ```
 pip install -e ".[cwaves,test]"
 pytest test
-ruff check src/s1tools/sarhspredictor/aux_ml2.py validation test/test_aux_ml2.py
-black --check src/s1tools/sarhspredictor/aux_ml2.py validation test/test_aux_ml2.py
+ruff check src/s1tools/sarhspredictor/aux_ml2.py src/s1tools/sarhspredictor/aux_ml2_product.py \
+    validation test/test_aux_ml2.py test/test_aux_ml2_product.py aux_ml2
+black --check src/s1tools/sarhspredictor/aux_ml2.py src/s1tools/sarhspredictor/aux_ml2_product.py \
+    validation test/test_aux_ml2.py test/test_aux_ml2_product.py aux_ml2
 pip install ".[docs]" && sphinx-build -b html docs docs/_build/html
 ```
 

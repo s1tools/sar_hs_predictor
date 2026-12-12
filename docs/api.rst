@@ -7,6 +7,12 @@ AUX_ML2 inference
 .. automodule:: s1tools.sarhspredictor.aux_ml2
    :members:
 
+AUX_ML2 product (TotalHS part)
+------------------------------
+
+.. automodule:: s1tools.sarhspredictor.aux_ml2_product
+   :members:
+
 2024 inference
 --------------
 

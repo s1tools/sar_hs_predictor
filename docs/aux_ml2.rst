@@ -10,17 +10,21 @@ to the better signal-to-noise ratio of S1C and S1D. In November 2026, Ifremer LO
 network against the CMEMS L3 altimeter Hs colocated in SOBA (curated WV × altimeter release 2.0:
 no rain, altimeter Hs within 30 % of WW3), with the new CWAVE parameters.
 
-The ``models/AUX_ML2.yaml`` file
---------------------------------
+The ``models/models_per_unit.yaml`` table
+-----------------------------------------
 
-A flat mapping from the Sentinel-1 unit to a Keras HDF5 model. Relative paths are relative to the
-directory of the YAML file:
+The model (``h5``) and the input normalization file (``normalization``) of each Sentinel-1 unit.
+Relative paths are relative to the directory of the YAML file:
 
-.. literalinclude:: ../models/AUX_ML2.yaml
+.. literalinclude:: ../models/models_per_unit.yaml
    :language: yaml
 
-It is read by :func:`s1tools.sarhspredictor.aux_ml2.load_aux_ml2`. The four units ``S1A``,
-``S1B``, ``S1C`` and ``S1D`` are mandatory.
+It is read by :func:`s1tools.sarhspredictor.aux_ml2.load_models_per_unit`. The four units
+``S1A``, ``S1B``, ``S1C`` and ``S1D`` are mandatory.
+
+This table is a helper of the repository, **not** the IPF ``AUX_ML2`` product: the IPF receives
+one ``AUX_ML2`` product per mission, which selects the unit by itself. The ``TotalHS`` part of
+these products is built from this table, see :doc:`aux_ml2_product`.
 
 * **S1A, S1B**: model trained from scratch on 53 883 S1A+S1B imagettes (seed 0).
 * **S1C, S1D**: the S1A+S1B model (seed 3) fine-tuned on 26 686 S1C imagettes (learning rate

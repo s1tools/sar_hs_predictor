@@ -4,12 +4,12 @@ Validation of the AUX_ML2 models
 ``validation/validate_aux_ml2_models.py`` checks, at Ifremer where the training datasets are
 stored, that the files of the repository give the results of the training:
 
-1. the models of ``models/AUX_ML2.yaml`` are run on the test features of the training
+1. the models of ``models/models_per_unit.yaml`` are run on the test features of the training
    (``x.npy``, already normalised; spectrum input set to zeros), and the bias, RMSE and
    correlation against the altimeter Hs are compared with ``stats_per_seed_all_cases.csv``
    written at training time, for all imagettes, WV1 and WV2;
 2. with ``--ocn-check N``, the inputs of N test imagettes are rebuilt from their OCN files with
-   ``input_normalisation.yaml`` and ``cwaves`` 2026.12.4, and compared with the training
+   the normalization file of each unit and ``cwaves`` 2026.12.4, and compared with the training
    features; the Hs of the end-to-end wrapper is compared with the Hs predicted from the training
    features.
 

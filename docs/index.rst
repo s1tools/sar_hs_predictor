@@ -13,6 +13,7 @@ computed from the cartesian cross-spectrum ``oswCartSpecRe/Im``.
 
    installation
    aux_ml2
+   aux_ml2_product
    normalisation
    usage
    validation

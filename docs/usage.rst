@@ -1,26 +1,37 @@
 Usage
 =====
 
-AUX_ML2 models
---------------
+December 2026 models (new CWAVE)
+--------------------------------
 
-From an OCN WV measurement file:
+In the IPF, with the files of the ``AUX_ML2`` product of the mission (``TotalHS`` block of
+``data/mmm-aux-ml2.json``, see :doc:`aux_ml2_product`):
 
 .. code-block:: python
 
-   from s1tools.sarhspredictor.aux_ml2 import get_hs_inference_from_aux_ml2
+   from s1tools.sarhspredictor.aux_ml2 import ipf_get_hs_inference_from_aux_ml2
 
-   ds_hs = get_hs_inference_from_aux_ml2(
+   ds_hs = ipf_get_hs_inference_from_aux_ml2(
        measurement_file_path,
-       aux_ml2_path="models/AUX_ML2.yaml",
-       normalisation_path="sar_features_normalisation_factors/input_normalisation.yaml",
+       path_model="data/ths-models/s1c-wv-heteroskedastic-g20261130.h5",
+       path_normalization="data/ths-models/s1c-wv-heteroskedastic-normalization-g20261130.json",
    )
    ds_hs["oswTotalHs"], ds_hs["oswTotalHsStdev"]   # dims (oswRaSize, oswAzSize), metres
 
-The Sentinel-1 unit is read from the file name (``s1c-wv2-ocn-...`` → ``S1C``) and selects the
-model of ``AUX_ML2.yaml``. Without paths, the environment variables
-``SAR_HS_PREDICTOR_AUX_ML2_PATH`` / ``SAR_HS_PREDICTOR_NORMALISATION_PATH`` are used, else the
-files of the repository.
+It replaces ``ipf_get_hs_inference_from_cartesian_xspectra(measurement_file_path, path_model)``
+of the 2024 model: same output, one more argument (the normalization file).
+
+With the files of the repository, the unit read from the file name (``s1c-wv2-ocn-...`` →
+``S1C``) selects the model and the normalization in ``models/models_per_unit.yaml``:
+
+.. code-block:: python
+
+   from s1tools.sarhspredictor.aux_ml2 import get_hs_inference_per_unit
+
+   ds_hs = get_hs_inference_per_unit(measurement_file_path)
+
+Without paths, the environment variables ``SAR_HS_PREDICTOR_MODELS_PER_UNIT_PATH`` /
+``SAR_HS_PREDICTOR_NORMALISATION_PATH`` are used, else the files of the repository.
 
 Step by step (e.g. to integrate the steps in another processor):
 
@@ -29,8 +40,7 @@ Step by step (e.g. to integrate the steps in another processor):
    import xarray as xr
    from s1tools.sarhspredictor import aux_ml2
 
-   norm = aux_ml2.load_normalisation_factors(normalisation_path)
-   path_model = aux_ml2.select_model_path("S1C", aux_ml2_path)
+   norm = aux_ml2.load_normalisation_factors(path_normalization)
    with xr.open_dataset(measurement_file_path) as ds_ocn:
        cwave = aux_ml2.compute_new_cwaves(ds_ocn, norm)
        x_hlf, x_spec = aux_ml2.build_model_inputs(ds_ocn, cwave, norm)

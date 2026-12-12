@@ -1,11 +1,21 @@
 Input normalisation
 ===================
 
-``sar_features_normalisation_factors/input_normalisation.yaml`` describes the inputs of the
-network: their order, the OCN variable each one is read from, and its normalisation factor
-(``x_model = x_ocn / factor``, ``null``: used as read). It is read by
-:func:`s1tools.sarhspredictor.aux_ml2.load_normalisation_factors`, the only place to adapt if the
-format of the file changes.
+The folder ``sar_features_normalisation_factors/`` holds two files with the same content:
+
+``s1-wv-heteroskedastic-normalization-g20261130.json``
+    The file used by the code and proposed for the ``AUX_ML2`` product
+    (``data/ths-models/mmm-wv-heteroskedastic-normalization-gYYYYMMDD.json``, see
+    :doc:`aux_ml2_product`). Schema: ``aux_ml2/ths-models.schema.json``.
+
+``input_normalisation.yaml``
+    The file written by the training team, kept as the source. It also documents the old CWAVE
+    of the 2024 models.
+
+Both describe the inputs of the network: their order, the OCN variable each one is read from,
+and its normalisation (``x_model = x_ocn / divisor``; ``null`` in the YAML, ``1.0`` in the JSON:
+used as read). They are read by :func:`s1tools.sarhspredictor.aux_ml2.load_normalisation_factors`
+(format chosen by the file extension) and give the same predictions (tested).
 
 =====  ============================================  =================
 index  input                                         normalisation
@@ -45,8 +55,19 @@ used the commit ``172199b7``, whose ``cwaves`` package is identical to the relea
 ``oswKy / oswAziSize`` (rad/m). The 2024 models use instead the old CWAVE of
 :func:`s1tools.sarhspredictor.predict_hs_from_wv_ocn_cartesian_xspec.get_cwaves` (60–625 m).
 
-The file
---------
+The JSON file
+-------------
+
+.. literalinclude:: ../sar_features_normalisation_factors/s1-wv-heteroskedastic-normalization-g20261130.json
+   :language: json
+
+Its schema:
+
+.. literalinclude:: ../aux_ml2/ths-models.schema.json
+   :language: json
+
+The YAML file of the training team
+----------------------------------
 
 .. literalinclude:: ../sar_features_normalisation_factors/input_normalisation.yaml
    :language: yaml
