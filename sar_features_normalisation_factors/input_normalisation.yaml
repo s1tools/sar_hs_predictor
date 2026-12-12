@@ -1,0 +1,65 @@
+# Input normalisation of the WV Hs neural network (model_IPF_2024 = 05AfterEAP.36, and the retrained S1C models)
+#
+# Source: sar_hs_predictor (IPF code), commit 2ecd7e3 (2024-10-08)
+#   src/s1tools/sarhspredictor/constant.py   -> normalisation_factors
+#   src/s1tools/sarhspredictor/preprocess.py -> apply_normalisation()
+#   src/s1tools/sarhspredictor/predict_hs_from_wv_ocn_cartesian_xspec.py -> get_hs_inference_from_cartesian_xspectra()
+# Normalisation is a division: x_model = x_ocn / factor. Inputs without a factor are passed as read in the OCN product.
+# These factors are unchanged since 2024 and were used for every model in this folder, old CWAVE and new CWAVE.
+# Checked on the training data: model_IPF_2024 applied to these inputs reproduces oswTotalHs (max difference < 1e-3 m).
+
+version: 1
+source:
+  code: sar_hs_predictor
+  commit: 2ecd7e3
+  files: [constant.py, preprocess.py, predict_hs_from_wv_ocn_cartesian_xspec.py]
+
+ocn_selection:
+  oswLag: 2          # third lag (tau2 - tau0)
+  oswAzSize: 0
+  oswRaSize: 0
+
+# Feature vector: 26 values, in this exact order
+features:
+  - {index: 0, name: oswNrcs,           factor: null}    # used as read (dB)
+  - {index: 1, name: oswNv,             factor: null}    # used as read
+  - {index: 2, name: oswIncidenceAngle, factor: 38.0}    # deg / 38
+  - {index: 3, name: oswHeading,        factor: 360.0}   # deg / 360
+  - {index: 4, name: oswSkew,           factor: null}    # used as read
+  - {index: 5, name: oswKurt,           factor: null}    # used as read
+  - {index: 6-25, name: cwave_1..cwave_20, factor: null} # 20 CWAVE, used as computed (see cwave below)
+
+# Spectrum input of the network (not connected to the output, can be fed with zeros; kept for the architecture)
+spectrum_input:
+  name: oswCartSpecRe
+  shape: [185, 128, 1]
+  factor: 2000.0
+
+# Other factors defined in constant.py, not used by the current model inputs
+unused_factors:
+  oswAzCutoff: 800.0      # normalised in apply_normalisation but not part of the 26 features
+  oswCartSpecIm: 200.0    # defined, not applied
+
+# CWAVE: they carry their own internal normalisation, no extra factor is applied
+cwave:
+  wavenumber_denormalisation:   # applied to the OCN wavenumbers before computing the CWAVE
+    kx: oswKx / oswGroundRngSize
+    ky: oswKy / oswAziSize
+  old_cwave:   # model_IPF_2024 and the old_cwaves models
+    code: sar_hs_predictor get_cwaves -> compute_cwave_parameters (commit 2ecd7e3)
+    spectrum: oswCartSpecRe + 1j * oswCartSpecIm (lag 2), modulus
+    wavelength_min_m: 60
+    wavelength_max_m: 625
+    Nk: 4
+    Nphi: 5
+    internal_normalisation: modulus divided by its integral over the band (sum * dkx * dky), then projection on Gegenbauer x harmonic kernels
+  new_cwave:   # new_cwaves models only
+    code: s1tools/CWAVES, branch feat/ifremer-shultz07-implementation, commit 172199b7
+    call: cwaves.compute_cwaves(ocn_cartesian_spectrum(ds, lag=2), cwave_wlmin=25, cwave_wlmax=600, cwave_Nk=4, cwave_Nphi=5, part="modulus")
+    wavelength_min_m: 25
+    wavelength_max_m: 600
+    Nk: 4
+    Nphi: 5
+
+output:
+  columns: [hs_m, hs_sigma_m]   # Gaussian mean and predicted standard deviation, no de-normalisation

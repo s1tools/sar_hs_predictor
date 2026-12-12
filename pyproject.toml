@@ -39,6 +39,14 @@ classifiers = [
 ]
 dynamic = ["version"]
 
+[project.optional-dependencies]
+# new CWAVE parameters, needed by the AUX_ML2 models (s1tools.sarhspredictor.aux_ml2);
+# cwaves needs python >= 3.11
+cwaves = ["cwaves>=2026.12.4; python_version >= '3.11'"]
+test = ["pytest", "jsonschema"]
+docs = ["sphinx", "sphinx-rtd-theme"]
+validation = ["pandas", "pyarrow", "matplotlib"]
+
 [project.urls]
 homepage = "https://github.com/s1tools/sar_hs_predictor.readthedocs.io"
 documentation = "https://github.com/s1tools/sar_hs_predictor.readthedocs.io"
@@ -47,6 +55,7 @@ changelog = "https://github.com/s1tools/sar_hs_predictor.readthedocs.io/en/lates
 
 [project.scripts]
 test-hs-wv-prediction = "s1tools.sarhspredictor.predict_hs_from_wv_ocn_cartesian_xspec:test_a_prediction_wv"
+sarhs-build-ths-aux-ml2 = "s1tools.sarhspredictor.aux_ml2_product:main"
 
 [build-system]
 requires = ["setuptools>=64.0", "setuptools-scm"]
@@ -76,3 +85,20 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 exclude_lines = ["pragma: no cover", "if TYPE_CHECKING"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, pydocstyle (google convention)
+select = ["E", "W", "F", "I", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"test/*" = ["D"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["s1tools"]
